@@ -737,7 +737,7 @@ always @(posedge PCLK_CAP_i) begin
     // U3 -> line buffer write
     if (~uv3 & uv4) begin
         linebuf_wraddr_r <= wr_base_b + {2'h0, ua4};
-        linebuf_wrdata <= u4;
+        linebuf_wrdata <= lb422 ? u4 : {8'h0, u4[31:8]};
     end else begin
         case (lb_layout)
             2'h3: linebuf_wraddr_r <= wr_base + {2'h0, ua3};
