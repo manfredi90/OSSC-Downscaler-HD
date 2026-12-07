@@ -597,9 +597,17 @@ reg ublend1;
 
 // blend accumulator: one line of units, 9 bits per channel (RGB: 2048
 // pixels, 4:2:2: 2048 pixel pairs: 1920 RGB pixels; M9K from the split line
-// buffer (linebuf.v) and the 1-way CPU instruction cache)
-(* ramstyle = "M9K", max_depth = 256 *) reg [35:0] acc_mem [0:2047];  // 8 x (256 x 36)
-reg [35:0] acc_q, acc_q2;
+// buffer (linebuf.v) and the 1-way CPU instruction cache). Two banks of
+// 1024 units (unit bit 10), each with its own output register: the bank
+// select is one more registered stage (a single 8-block RAM has its 8:1
+// output mux in front of the first register, too slow at 148.5MHz).
+(* ramstyle = "M9K", max_depth = 256 *) reg [35:0] acc_mem0 [0:1023];  // 4 x (256 x 36)
+(* ramstyle = "M9K", max_depth = 256 *) reg [35:0] acc_mem1 [0:1023];  // 4 x (256 x 36)
+reg [35:0] acc_qa, acc_qb, acc_qa2, acc_qb2, acc_q2;
+reg acc_sel1, acc_sel2;
+reg [31:0] u1a;
+reg [10:0] ua1a;
+reg uv1a;
 reg [13:0] pa0, pa1, pa2, pa3, pb0, pb1, pb2, pb3;    // 720p: a*L, b*L
 reg [31:0] u1b;
 reg [10:0] ua1b;
@@ -637,26 +645,35 @@ always @(posedge PCLK_CAP_i) begin
         uv0 <= v_1 & (~lbs | (x_1 < lb_stride));
     end
 
-    // U0 -> U1 (blend RAM read), U1 -> U1b (RAM output register)
-    acc_q <= acc_mem[ua0];
+    // U0 -> U1 (blend RAM read), U1 -> U1a (RAM output registers), U1a ->
+    // U1b (bank select)
+    acc_qa <= acc_mem0[ua0[9:0]];
+    acc_qb <= acc_mem1[ua0[9:0]];
+    acc_sel1 <= ua0[10];
     u1 <= u0;
     ua1 <= ua0;
     uv1 <= uv0;
-    acc_q2 <= acc_q;
-    pa0 <= u1[31:24] * w_a;
-    pa1 <= u1[23:16] * w_a;
-    pa2 <= u1[15:8]  * w_a;
-    pa3 <= u1[7:0]   * w_a;
-    pb0 <= u1[31:24] * w_b;
-    pb1 <= u1[23:16] * w_b;
-    pb2 <= u1[15:8]  * w_b;
-    pb3 <= u1[7:0]   * w_b;
-    u1b <= u1;
-    ua1b <= ua1;
-    uv1b <= uv1;
+    acc_qa2 <= acc_qa;
+    acc_qb2 <= acc_qb;
+    acc_sel2 <= acc_sel1;
+    u1a <= u1;
+    ua1a <= ua1;
+    uv1a <= uv1;
+    acc_q2 <= acc_sel2 ? acc_qb2 : acc_qa2;
+    pa0 <= u1a[31:24] * w_a;
+    pa1 <= u1a[23:16] * w_a;
+    pa2 <= u1a[15:8]  * w_a;
+    pa3 <= u1a[7:0]   * w_a;
+    pb0 <= u1a[31:24] * w_b;
+    pb1 <= u1a[23:16] * w_b;
+    pb2 <= u1a[15:8]  * w_b;
+    pb3 <= u1a[7:0]   * w_b;
+    u1b <= u1a;
+    ua1b <= ua1a;
+    uv1b <= uv1a;
 end
 
-// U1b: accumulate (adders only); the blend RAM is read two clocks earlier.
+// U1b: accumulate (adders only); the blend RAM is read three clocks earlier.
 // A unit is read and written once per line, so the read-modify-write
 // latency does not matter.
 wire [9:0] s0 = {1'b0, acc_q2[35:27]} + {2'b0, u1b[31:24]};
@@ -688,8 +705,10 @@ always @(posedge PCLK_CAP_i) begin
     acc_wd <= w43 ? {pb0[13:5], pb1[13:5], pb2[13:5], pb3[13:5]} :
               (ds_first ? {1'b0, u1b[31:24], 1'b0, u1b[23:16], 1'b0, u1b[15:8], 1'b0, u1b[7:0]} :
                {s0[8:0], s1[8:0], s2[8:0], s3[8:0]});
-    if (acc_we)
-        acc_mem[acc_wa] <= acc_wd;
+    if (acc_we & ~acc_wa[10])
+        acc_mem0[acc_wa[9:0]] <= acc_wd;
+    if (acc_we & acc_wa[10])
+        acc_mem1[acc_wa[9:0]] <= acc_wd;
 
     {s0_2, s1_2, s2_2, s3_2} <= {s0, s1, s2, s3};
     {w0_2, w1_2, w2_2, w3_2} <= {ws0[14:6], ws1[14:6], ws2[14:6], ws3[14:6]};
