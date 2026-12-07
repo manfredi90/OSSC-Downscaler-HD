@@ -99,7 +99,7 @@ module linebuf_top (
 
     // layout 3 (YCbCr 4:2:2, or RGB one pixel per word with lb_rgb): words
     // per line, number of lines, read base
-    input [9:0] lb_stride,
+    input [10:0] lb_stride,
     input [5:0] lb_slots,
     input lb_rgb,
     input [12:0] lb_rd_base,
@@ -564,7 +564,7 @@ always @(posedge PCLK_CAP_i) begin
     ypos_wraddr_d <= ypos_wraddr;
     wr_base_p <= ypos_wraddr_d * lb_stride;
     wr_base <= wr_base_p;
-    wr_base_b <= (ypos_wraddr_b == 6'h0) ? 13'h0 : wr_base + {3'h0, lb_stride};
+    wr_base_b <= (ypos_wraddr_b == 6'h0) ? 13'h0 : wr_base + {2'h0, lb_stride};
 
     // stage B -> 1
     R_1 <= R_h;
@@ -595,10 +595,10 @@ reg [10:0] ua0, ua1;
 reg uv0, uv1;
 reg ublend1;
 
-// blend accumulator: one line of units, 9 bits per channel (RGB: 1024
-// pixels, 4:2:2: 1024 pixel pairs = 1920 pixels with 4 M9K; HD converter:
-// the split line buffer (linebuf.v) gives up one M9K for it)
-(* ramstyle = "M9K", max_depth = 256 *) reg [35:0] acc_mem [0:1023];  // 4 x (256 x 36)
+// blend accumulator: one line of units, 9 bits per channel (RGB: 2048
+// pixels, 4:2:2: 2048 pixel pairs: 1920 RGB pixels; M9K from the split line
+// buffer (linebuf.v) and the 1-way CPU instruction cache)
+(* ramstyle = "M9K", max_depth = 256 *) reg [35:0] acc_mem [0:2047];  // 8 x (256 x 36)
 reg [35:0] acc_q, acc_q2;
 reg [13:0] pa0, pa1, pa2, pa3, pb0, pb1, pb2, pb3;    // 720p: a*L, b*L
 reg [31:0] u1b;
@@ -634,11 +634,11 @@ always @(posedge PCLK_CAP_i) begin
     end else begin
         u0 <= {R_1, G_1, B_1, 8'h0};
         ua0 <= x_1;
-        uv0 <= v_1 & (~lbs | (x_1 < {1'b0, lb_stride}));
+        uv0 <= v_1 & (~lbs | (x_1 < lb_stride));
     end
 
     // U0 -> U1 (blend RAM read), U1 -> U1b (RAM output register)
-    acc_q <= acc_mem[ua0[9:0]];
+    acc_q <= acc_mem[ua0];
     u1 <= u0;
     ua1 <= ua0;
     uv1 <= uv0;
@@ -672,7 +672,7 @@ wire [14:0] ws3 = {acc_q2[8:0],   5'h0} + {1'b0, pa3} + 15'd32;
 
 // U2 registers
 reg acc_we;
-reg [9:0] acc_wa;
+reg [10:0] acc_wa;
 reg [35:0] acc_wd;
 reg [9:0] s0_2, s1_2, s2_2, s3_2;
 reg [8:0] w0_2, w1_2, w2_2, w3_2;
@@ -683,8 +683,8 @@ reg uv2, blended_2;
 always @(posedge PCLK_CAP_i) begin
     // accumulate the lines of the blend window that are not written (720p:
     // the started row); each unit is written once per line
-    acc_we <= uv1b & (ua1b < 11'd1024) & (w43 ? w_start : (ds_inblend & ~ds_store));
-    acc_wa <= ua1b[9:0];
+    acc_we <= uv1b & (w43 ? w_start : (ds_inblend & ~ds_store));
+    acc_wa <= ua1b;
     acc_wd <= w43 ? {pb0[13:5], pb1[13:5], pb2[13:5], pb3[13:5]} :
               (ds_first ? {1'b0, u1b[31:24], 1'b0, u1b[23:16], 1'b0, u1b[15:8], 1'b0, u1b[7:0]} :
                {s0[8:0], s1[8:0], s2[8:0], s3[8:0]});

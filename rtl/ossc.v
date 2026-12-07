@@ -114,7 +114,7 @@ wire ds_w43_near = sl_config[25];
 wire ds_stdde = sl_config[26];              // standard timing: DE on the 1080i window
 wire ds_up16 = sl_config[27];               // 480p / 640x480 -> 512 rows
 wire [1:0] ds_vflt_bofs = {sl_config[23], sl_config[6]};   // field B group offset (lines)
-wire [9:0] ds_lb_stride = sl_config3[9:0];  // line buffer layout 3: words per line
+wire [10:0] ds_lb_stride = {sl_config3[30], sl_config3[9:0]};  // line buffer layout 3: words per line
 wire [5:0] ds_lb_slots = sl_config3[15:10]; //   number of lines
 wire ds_lb_rgb = sl_config3[29];            //   1 = RGB, one pixel per word (else YCbCr 4:2:2)
 wire [12:0] ds_hofs = sl_config3[28:16];    // output H position at the input frame start

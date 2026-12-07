@@ -68,16 +68,16 @@ module linebuf (
 // synopsys translate_on
 `endif
 
-	// HD converter: the 32-bit line buffer split into 5 memories of
-	// different depth, 4096 + 2048 + 1024 + 512 + 256 = 7936 words in
-	// 16 + 8 + 4 + 2 + 1 = 31 M9K (an 8192-word buffer takes 32 M9K in
-	// any single shape): the freed M9K goes to the line blend accumulator.
-	// Addresses 7936-8191 are not stored. Same latency as one altsyncram
+	// HD converter: the 32-bit line buffer split into 4 memories of
+	// different depth, 4096 + 2048 + 1024 + 512 = 7680 words in
+	// 16 + 8 + 4 + 2 = 30 M9K (an 8192-word buffer takes 32 M9K in any
+	// single shape): the freed M9K go to the line blend accumulator.
+	// Addresses 7680-8191 are not stored. Same latency as one altsyncram
 	// (registered address and output, rdclocken on both).
-	wire [4:0] wsel = ~wraddress[12] ? 5'b00001 : (~wraddress[11] ? 5'b00010 : (~wraddress[10] ? 5'b00100 :
-	                  (~wraddress[9] ? 5'b01000 : (~wraddress[8] ? 5'b10000 : 5'b00000))));
+	wire [3:0] wsel = ~wraddress[12] ? 4'b0001 : (~wraddress[11] ? 4'b0010 : (~wraddress[10] ? 4'b0100 :
+	                  (~wraddress[9] ? 4'b1000 : 4'b0000)));
 	wire [2:0] rsel = ~rdaddress[12] ? 3'd0 : (~rdaddress[11] ? 3'd1 : (~rdaddress[10] ? 3'd2 :
-	                  (~rdaddress[9] ? 3'd3 : (~rdaddress[8] ? 3'd4 : 3'd5))));
+	                  (~rdaddress[9] ? 3'd3 : 3'd4)));
 	reg [2:0] rsel_1, rsel_2;
 	always @(posedge rdclock) begin
 		if (rdclocken) begin
@@ -85,9 +85,9 @@ module linebuf (
 			rsel_2 <= rsel_1;
 		end
 	end
-	wire [31:0] q0, q1, q2, q3, q4;
+	wire [31:0] q0, q1, q2, q3;
 	assign q = (rsel_2 == 3'd0) ? q0 : (rsel_2 == 3'd1) ? q1 : (rsel_2 == 3'd2) ? q2 :
-	           (rsel_2 == 3'd3) ? q3 : (rsel_2 == 3'd4) ? q4 : 32'h0;
+	           (rsel_2 == 3'd3) ? q3 : 32'h0;
 
 	linebuf_part #(.DEPTH(4096), .AW(12)) part0 (.data(data), .wraddress(wraddress[11:0]), .wren(wren & wsel[0]), .wrclock(wrclock), .wrclocken(wrclocken),
 	                                             .rdaddress(rdaddress[11:0]), .rdclock(rdclock), .rdclocken(rdclocken), .q(q0));
@@ -97,8 +97,6 @@ module linebuf (
 	                                             .rdaddress(rdaddress[9:0]), .rdclock(rdclock), .rdclocken(rdclocken), .q(q2));
 	linebuf_part #(.DEPTH(512), .AW(9))   part3 (.data(data), .wraddress(wraddress[8:0]), .wren(wren & wsel[3]), .wrclock(wrclock), .wrclocken(wrclocken),
 	                                             .rdaddress(rdaddress[8:0]), .rdclock(rdclock), .rdclocken(rdclocken), .q(q3));
-	linebuf_part #(.DEPTH(256), .AW(8))   part4 (.data(data), .wraddress(wraddress[7:0]), .wren(wren & wsel[4]), .wrclock(wrclock), .wrclocken(wrclocken),
-	                                             .rdaddress(rdaddress[7:0]), .rdclock(rdclock), .rdclocken(rdclocken), .q(q4));
 endmodule
 
 // one part of the split line buffer (simple dual port, registered address

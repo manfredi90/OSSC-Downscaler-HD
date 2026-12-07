@@ -225,8 +225,7 @@ static const ds_mode_t ds_modes[] = {
      * stored pixels fill the picture width with a whole number of clocks:
      *  1080p: 2 lines per output line (540p: the 2 lines averaged, or line 0
      *   without line blending; 1080i: field A = line 0, field B = line 1),
-     *   all 1920 pixels (148.5MHz), 1 clock each; YCbCr 4:2:2 (960 words, 8
-     *   line buffer rows; the blend accumulator holds 1024 pixel pairs)
+     *   all 1920 pixels (148.5MHz), 1 clock each
      *  720p: groups of 4 lines, 3 rows each, weighted (540p: area weights;
      *   1080i: linear interpolation, the two fields 2/3 of an input line
      *   apart); 720 input lines and 540 output rows take the same time (almost
@@ -245,20 +244,22 @@ static const ds_mode_t ds_modes[] = {
      *   each pixel is the average of 2 samples (or 4 = 2 source pixels), an
      *   integer ratio: no shimmer on horizontal motion. 1080i: both fields
      *   show the same rows.
-     *   480p 4:3 and VGA: RGB 4:4:4 rows (full color resolution; 720 / 640
-     *   pixels fit the blend accumulator and the line buffer with ~8 lines of
-     *   margin); 480p Wide: YCbCr 4:2:2.
+     *   480p 4:3 and VGA: RGB 4:4:4 rows (720 / 640 pixels, ~7-8 lines of
+     *   margin); 480p Wide: YCbCr 4:2:2 (1800 RGB pixels do not fit).
      *   480p 4:3: 720 pixels x 2 clocks (1440, ~5% wider than 4:3); Wide:
      *    the ADC at 2.5x (2145 samples per line, 67.5MHz), 1800 samples of 1
      *    clock (16:9 at 512 lines; every source pixel sampled 2 or 3 times,
      *    a pattern of 2 source pixels as 720p at 1.5x)
      *   VGA 4:3: 640 x 2 (1280, ~6% narrower); Wide: 640 x 3 (1920)
-     *  (480p / VGA rows: ar43 1 = 4:3 only, 2 = Wide only) */
-    { HDMI_1080p60, 1125, 2200, 2200, 1125, 1, 0, 3, 0, 0, 0, 0, 0, 0, 0, 0, "1080>540p", 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 1, 1 },
-    { HDMI_1080p60, 1125, 2200, 2200, 1125, 1, 0, 3, 0, 0, 0, 0, 0, 1, 1, 1, "1080>1080i", 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 1 },
-    { HDMI_720p60, 750, 2475, 2200, 1125, 3, 0, 3, 0, 0, 0, 0, 0, 0, 0, 0, "720p>540p", 0, 0, 0, 1, 0, 0, 0, 0, 2475, 0, 1, 0, 1, 1 },
-    { HDMI_720p60, 750, 2475, 2200, 1125, 3, 0, 3, 0, 0, 0, 0, 0, 1, 0, 1, "720p>1080i", 0, 0, 0, 1, 0, 0, 0, 0, 2475, 0, 1, 0, 1 },
-    { HDMI_1080i60, 1125, 2200, 2200, 1125, 0, 0, 3, 0, 0, 0, 0, 0, 0, 0, 0, "1080i>540p", 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 1, 1, 1, 1 },
+     *  (480p / VGA rows: ar43 1 = 4:3 only, 2 = Wide only)
+     * RGB 4:4:4 (one word per pixel, full color resolution) except 480p Wide:
+     * 1920 pixels take 4 line buffer rows (~3 lines of margin) and 1920 of
+     * the 2048 blend accumulator units. */
+    { HDMI_1080p60, 1125, 2200, 2200, 1125, 1, 0, 3, 0, 0, 0, 0, 0, 0, 0, 0, "1080>540p", 0, 0, 0, 1, 1, 0, 0, 0, 0, 0, 0, 0, 1, 1 },
+    { HDMI_1080p60, 1125, 2200, 2200, 1125, 1, 0, 3, 0, 0, 0, 0, 0, 1, 1, 1, "1080>1080i", 0, 0, 0, 1, 1, 0, 0, 0, 0, 0, 0, 0, 1 },
+    { HDMI_720p60, 750, 2475, 2200, 1125, 3, 0, 3, 0, 0, 0, 0, 0, 0, 0, 0, "720p>540p", 0, 0, 0, 1, 1, 0, 0, 0, 2475, 0, 1, 0, 1, 1 },
+    { HDMI_720p60, 750, 2475, 2200, 1125, 3, 0, 3, 0, 0, 0, 0, 0, 1, 0, 1, "720p>1080i", 0, 0, 0, 1, 1, 0, 0, 0, 2475, 0, 1, 0, 1 },
+    { HDMI_1080i60, 1125, 2200, 2200, 1125, 0, 0, 3, 0, 0, 0, 0, 0, 0, 0, 0, "1080i>540p", 0, 0, 0, 1, 1, 0, 0, 0, 0, 0, 1, 1, 1, 1 },
     { HDMI_480p60,      525,  858, 2200,1125, 0, 1, 3,  0, 0,   0, 1, 1, 0, 0, 0, "480p>540p",  0, 0, 0, 1, 1, 0, 0, 512,   1716, 667, 1, 0, 1, 1, 1 },
     { HDMI_480p60,      525,  858, 2200,1125, 0, 1, 3,  0, 0,   0, 1, 1, 1, 0, 0, "480p>1080i", 0, 0, 0, 1, 1, 0, 0, 512,   1716, 667, 1, 0, 1, 0, 1 },
     { HDMI_480p60,      525, 2145, 2200,1125, 0, 0, 3,  0, 0,   0, 2, 0, 0, 0, 0, "480p>540p",  0, 0, 0, 1, 0, 0, 0, 512,   2145, 667, 1, 0, 1, 1, 1 },
@@ -419,7 +420,7 @@ static const ds_mode_t ds_modes[] = {
 // line buffer words per stored line / number of lines (layout 3)
 #define DS_LB_STRIDE(m, w)  ((m)->rgb444 ? (w) : (((w)+1)/2))
 #ifdef DS_HD
-#define DS_LB_WORDS         7936    // split line buffer, see linebuf.v
+#define DS_LB_WORDS         7680    // split line buffer, see linebuf.v
 #else
 #define DS_LB_WORDS         8192
 #endif

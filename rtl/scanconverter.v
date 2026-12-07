@@ -64,7 +64,7 @@ module scanconverter (
     input ds_w43_near,          // 720p, line blending off: nearest lines (see linebuf_top)
     input ds_up16,              // 480p / 640x480 -> 512 rows (see linebuf_top)
     input [1:0] ds_vflt_bofs,
-    input [9:0] lb_stride,      // line buffer layout 3: words per line
+    input [10:0] lb_stride,     // line buffer layout 3: words per line
     input [5:0] lb_slots,       // line buffer layout 3: number of lines
     input lb_rgb,               // line buffer layout 3: RGB, one pixel per word
     input [12:0] ds_hofs,       // output position at the input frame start (clocks, 0 = line start)
