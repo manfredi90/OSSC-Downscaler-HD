@@ -415,8 +415,14 @@ static const ds_mode_t ds_modes[] = {
 #else
 #define DS_OUT_ILACE_LINES(m) ((m)->pal ? 625 : 525)
 #endif
-// 480p / VGA -> 480i flicker filter: RGB rows with groups of 2 lines
+// 480p / VGA -> 480i flicker filter: RGB rows with groups of 2 lines (15kHz
+// downscaler only: the HD converter has no such filter in hardware, its
+// sl_config bit 5 is w43; 1080i uses DS_HD_FLT, RGB or 4:2:2)
+#ifdef DS_HD
+#define DS_VFLT(m, cc)      0
+#else
 #define DS_VFLT(m, cc)      ((m)->ilace && ((m)->vdec == 1) && (m)->rgb444 && (cc)->ds_flicker && ((cc)->ds_flicker <= 4))
+#endif
 // line buffer words per stored line / number of lines (layout 3)
 #define DS_LB_STRIDE(m, w)  ((m)->rgb444 ? (w) : (((w)+1)/2))
 #ifdef DS_HD
@@ -555,7 +561,7 @@ static int ds_t0_window_ok(const ds_mode_t *m, avconfig_t *cc, mode_data_t *vm_i
 #ifdef DS_HD
 // HD converter, 1080i (groups of 2): A = lines 0-1, B = lines 1-2 (field B
 // groups 1 line later), all levels
-#define DS_HD_FLT(m, cc)    ((m)->ilace && (m)->t0_auto && !(m)->rgb444 && ((m)->vdec == 1) && \
+#define DS_HD_FLT(m, cc)    ((m)->ilace && (m)->t0_auto && ((m)->vdec == 1) && \
                              (cc)->ds_flicker && ((cc)->ds_flicker <= 4))
 #else
 #define DS_HD_FLT(m, cc)    ((m)->ilace && (m)->t0_auto && !(m)->rgb444 && (((m)->vdec == 2) || ((m)->vdec == 3)) && \
