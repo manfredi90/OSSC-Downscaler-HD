@@ -346,8 +346,15 @@ void init_menu() {
     // Setup OSD
     osd->osd_config.x_size = 0;
     osd->osd_config.y_size = 0;
+#ifdef DS_HD
+    // HD converter: as far from the corner as the OSD allows (7 x 8 pixels at
+    // the OSD scale), for the large overscan of HD CRT TVs
+    osd->osd_config.x_offset = 7;
+    osd->osd_config.y_offset = 7;
+#else
     osd->osd_config.x_offset = 3;
     osd->osd_config.y_offset = 3;
+#endif
     osd->osd_config.enable = 1;
     osd->osd_config.status_timeout = 1;
     osd->osd_config.border_color = 1;
