@@ -1132,6 +1132,7 @@ int init_hw()
 #ifdef DS_HD
     ds_tp_pll();
 #endif
+    update_osd_size(&vmode_out);
     update_sc_config();
 
     // init always in HDMI mode (fixes yellow screen bug)
